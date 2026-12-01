@@ -1,0 +1,6 @@
+{
+  "name": "Habesha UAE Hub",
+  "description": "Your community business directory and digital menu guide for Ethiopian and Eritrean businesses across Sharjah, Dubai, and Abu Dhabi.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

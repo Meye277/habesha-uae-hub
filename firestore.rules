@@ -1,0 +1,37 @@
+rules_version = '2';
+// Security rules for the Lounge. Paste these into Firebase → Firestore → Rules.
+// Put your own Google email in isAdmin() (same as LOUNGE_ADMIN_EMAILS in src/config.ts).
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Words the server refuses even if someone skips the website (the website blocks a longer list).
+    function clean(t) {
+      return !t.lower().matches('[\\s\\S]*(fuck|nigger|faggot|shermuta|sharmuta|sharmouta|ሸርሙጣ|ሽርሙጣ|ዲቃላ|شرموطة|قحبة|منيوك)[\\s\\S]*');
+    }
+    function isAdmin() {
+      return request.auth != null && request.auth.token.email in ['YOUR-EMAIL@gmail.com'];
+    }
+    match /rooms/{room}/messages/{id} {
+      allow read: if room in ['general', 'jobs', 'food', 'sharjah', 'dubai', 'abudhabi'];
+
+      allow create: if request.auth != null
+        && room in ['general', 'jobs', 'food', 'sharjah', 'dubai', 'abudhabi']
+        && request.resource.data.keys().hasOnly(['text', 'name', 'uid', 'at', 'reports'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 500
+        && clean(request.resource.data.text)
+        && request.resource.data.name is string
+        && request.resource.data.name.size() <= 40
+        && request.resource.data.at == request.time
+        && request.resource.data.reports == 0;
+
+      // signed-in people can only add one report at a time, nothing else
+      allow update: if request.auth != null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reports'])
+        && request.resource.data.reports == resource.data.reports + 1;
+
+      allow delete: if isAdmin() || (request.auth != null && resource.data.uid == request.auth.uid);
+    }
+  }
+}
