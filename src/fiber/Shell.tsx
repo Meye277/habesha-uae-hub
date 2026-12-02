@@ -60,7 +60,7 @@ export function Loader({ progress, onDone }: { progress: number; onDone: () => v
   const doneRef = useRef(false);
 
   useEffect(() => {
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduce = false;
     let raf = 0;
     let v = 0;
     const tick = () => {

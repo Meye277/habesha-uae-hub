@@ -262,7 +262,7 @@ export default function App() {
 
   // smooth, weighted scrolling on mouse and trackpad (phones keep native touch scrolling)
   useEffect(() => {
-    if (activeBusiness || isAdmin || posterId || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (activeBusiness || isAdmin || posterId) return;
     const lenis = new Lenis({
       lerp: 0.11,
       prevent: (node: HTMLElement) => Boolean(node.closest?.('[role="dialog"], [data-lenis-prevent], .overflow-y-auto')),

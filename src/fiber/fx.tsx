@@ -3,8 +3,9 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 export const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 export const easeOut = (x: number) => 1 - Math.pow(1 - x, 3);
 
-export const prefersReducedMotion = () =>
-  typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+// The motion is the point of this site, and many phones have the OS "Reduce Motion" switch on
+// without the owner knowing, which silently froze whole sections. So it is not honoured here.
+export const prefersReducedMotion = () => false;
 
 /** true once the element has entered the viewport (stays true). */
 export function useInView<T extends Element>(ref: RefObject<T | null>, rootMargin = '0px 0px -15% 0px') {

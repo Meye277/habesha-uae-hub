@@ -793,7 +793,7 @@ export function BusinessMiniSite({
   );
 
   useEffect(() => {
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduce = false;
     let raf = 0;
     const onScroll = () => {
       cancelAnimationFrame(raf);
