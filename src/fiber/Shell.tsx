@@ -8,8 +8,8 @@ export const VIEWS: View[] = ['home', 'works', 'categories', 'jobs', 'lounge', '
 const NAV_VIEWS: View[] = ['home', 'works', 'categories', 'jobs', 'lounge'];
 
 const NAV: Record<Language, Record<View, string>> = {
-  en: { home: 'Home', works: 'Businesses', categories: 'Categories', jobs: 'Jobs', lounge: 'Lounge', about: 'About' },
-  am: { home: 'መነሻ', works: 'ንግዶች', categories: 'ምድቦች', jobs: 'ስራዎች', lounge: 'ላውንጅ', about: 'ስለ እኛ' },
+  en: { home: 'Home', works: 'Businesses', categories: 'Categories', jobs: 'Jobs', lounge: 'Chat', about: 'About' },
+  am: { home: 'መነሻ', works: 'ንግዶች', categories: 'ምድቦች', jobs: 'ስራዎች', lounge: 'ቻት', about: 'ስለ እኛ' },
 };
 
 /* ------------------------------------------------------------------ */
@@ -91,7 +91,7 @@ export function Loader({ progress, onDone }: { progress: number; onDone: () => v
       aria-label={`Loading ${pct}%`}
     >
       <div className="absolute top-4 left-5 sm:left-8 text-[14px] font-medium">{SITE_NAME}</div>
-      <div className="absolute left-0 top-[52%] h-[2px] bg-[var(--accent)] shadow-[0_0_14px_rgba(232,71,43,.8)]" style={{ width: `${shown}%` }} />
+      <div className="absolute left-0 top-[52%] h-[2px] bg-[var(--accent)] shadow-[0_0_14px_rgba(140,74,43,.6)]" style={{ width: `${shown}%` }} />
       <div className="absolute left-5 sm:left-8 top-[calc(52%+14px)] fx-hud">{pct < 100 ? 'Loading the directory' : 'Selam'}</div>
       <div
         aria-hidden="true"
@@ -166,7 +166,7 @@ export function TopBar({ lang, onChangeLang, go, onList, visible }: TopBarProps)
               አማ
             </button>
           </div>
-          <button type="button" onClick={onList} className="cursor-pointer whitespace-nowrap rounded-full bg-[var(--accent)] text-[var(--ink)] px-3 py-1.5 text-[13px] hover:brightness-110 transition">
+          <button type="button" onClick={onList} className="cursor-pointer whitespace-nowrap rounded-full bg-[var(--accent)] text-[var(--bg)] px-3 py-1.5 text-[13px] hover:brightness-110 transition">
             <span className="sm:hidden">{lang === 'am' ? 'ይመዝገቡ' : 'List'}</span>
             <span className="hidden sm:inline">{lang === 'am' ? 'ንግድዎን ያስመዝግቡ' : 'List your business'}</span>
           </button>
@@ -209,10 +209,10 @@ export function PillNav({ lang, view, go, visible }: { lang: Language; view: Vie
       className="fx fixed bottom-[max(12px,env(safe-area-inset-bottom))] sm:bottom-6 left-1/2 -translate-x-1/2 z-[150] transition-opacity duration-700 max-w-[calc(100vw-16px)]"
       style={{ opacity: visible ? 1 : 0, pointerEvents: visible ? 'auto' : 'none' }}
     >
-      <div className="relative flex items-center rounded-full bg-[#2a2522]/75 border border-white/10 backdrop-blur-xl p-[3px] text-[13px] font-medium shadow-[0_10px_40px_-10px_rgba(0,0,0,.7)]">
+      <div className="relative flex items-center rounded-full bg-[#2A1B12]/88 border border-white/10 backdrop-blur-xl p-[3px] text-[13px] font-medium shadow-[0_10px_40px_-10px_rgba(0,0,0,.7)]">
         <span
           aria-hidden="true"
-          className="absolute top-[3px] bottom-[3px] rounded-full bg-[var(--ink)] transition-[transform,width] duration-500 ease-[cubic-bezier(.2,.8,.2,1)]"
+          className="absolute top-[3px] bottom-[3px] rounded-full bg-[var(--bg)] transition-[transform,width] duration-500 ease-[cubic-bezier(.2,.8,.2,1)]"
           style={{ transform: `translateX(${box.x}px)`, width: box.w }}
         />
         {NAV_VIEWS.map((v) => (
@@ -225,7 +225,7 @@ export function PillNav({ lang, view, go, visible }: { lang: Language; view: Vie
             onClick={() => go(v)}
             aria-current={view === v ? 'page' : undefined}
             className={`relative z-[1] rounded-full px-[11px] sm:px-4 py-[9px] sm:py-[7px] whitespace-nowrap cursor-pointer transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
-              view === v ? 'text-[var(--bg)]' : 'text-white/70 hover:text-white'
+              view === v ? 'text-[var(--ink)]' : 'text-white/70 hover:text-white'
             }`}
           >
             {NAV[lang][v]}
@@ -289,7 +289,7 @@ export function TransitionVeil({ covering }: { covering: boolean }) {
       style={{ opacity: covering ? 1 : 0, transition: covering ? 'opacity .26s ease' : 'opacity .5s ease .05s' }}
     >
       <div
-        className="absolute top-[55px] left-1/2 h-[3px] w-[40vw] -translate-x-1/2 bg-[var(--accent)] shadow-[0_0_18px_rgba(232,71,43,.9)]"
+        className="absolute top-[55px] left-1/2 h-[3px] w-[40vw] -translate-x-1/2 bg-[var(--accent)] shadow-[0_0_18px_rgba(140,74,43,.7)]"
         style={{ transform: `translateX(-50%) scaleX(${covering ? 1 : 0})`, transition: 'transform .45s cubic-bezier(.2,.7,.2,1)' }}
       />
     </div>

@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BUSINESSES } from '../data/businesses';
 import { CATEGORY_LABELS, type Language } from '../i18n';
-import { clamp, easeOut, prefersReducedMotion, Scramble } from './fx';
+import { clamp, prefersReducedMotion } from './fx';
 
 /*
-  The photo corridor. Scrolling the page pulls you down it (works the same with
-  a finger on a phone, a trackpad, or a mouse wheel). It also drifts slowly on its
-  own. Hover dims every other photo; tap or click opens that business.
-  Pure CSS 3D transforms, so photos stay sharp.
+  The showcase. One big card per business, centred, with the next card peeking below.
+  Scroll the page (or drag, or press the up and down arrow keys) and the cards glide
+  one by one. The title swaps with a blur, and each card spills a glow taken from its
+  own photo. Only plain 2D transforms are used, so it looks the same in Safari,
+  iPhone, Samsung and desktop Chrome.
 */
 
 export interface Card {
@@ -19,7 +20,6 @@ export interface Card {
   category: keyof (typeof CATEGORY_LABELS)['en'];
 }
 
-const ROT = 55;
 const REPEAT = 2;
 
 export function useStackCards(): Card[] {
@@ -49,8 +49,8 @@ export function useStackCards(): Card[] {
 }
 
 const COPY = {
-  en: { label: 'Inside the directory', open: 'Open profile', hint: 'Keep scrolling, tap any photo' },
-  am: { label: 'በማውጫው ውስጥ', open: 'ገጹን ክፈት', hint: 'ይሸብልሉ፣ ማንኛውንም ፎቶ ይንኩ' },
+  en: { label: 'Inside the directory', open: 'Open profile', hint: 'Scroll, drag or use', area: 'Sample listing' },
+  am: { label: 'በማውጫው ውስጥ', open: 'ገጹን ክፈት', hint: 'ይሸብልሉ፣ ይጎትቱ ወይም ይጠቀሙ', area: 'ናሙና' },
 };
 
 interface Props {
@@ -59,27 +59,163 @@ interface Props {
   onOpenBusinessId: (id: string) => void;
 }
 
-export function Corridor({ lang, cards, onOpenBusinessId }: Props) {
+const PER = 0.85; // how many screen heights of scrolling each business gets
+
+/* average colour of the bottom of a photo, pushed to a vivid glow */
+function useGlow(urls: string[]): string[] {
+  const [glow, setGlow] = useState<string[]>(() => urls.map(() => '232, 71, 43'));
+  useEffect(() => {
+    let dead = false;
+    urls.forEach((u, i) => {
+      const img = new Image();
+      img.decoding = 'async';
+      img.onload = () => {
+        try {
+          const c = document.createElement('canvas');
+          c.width = 24;
+          c.height = 24;
+          const x = c.getContext('2d');
+          if (!x) return;
+          x.drawImage(img, 0, img.naturalHeight * 0.55, img.naturalWidth, img.naturalHeight * 0.45, 0, 0, 24, 24);
+          const d = x.getImageData(0, 0, 24, 24).data;
+          let r = 0,
+            g = 0,
+            b = 0,
+            n = 0;
+          for (let k = 0; k < d.length; k += 4) {
+            const mx = Math.max(d[k], d[k + 1], d[k + 2]);
+            const mn = Math.min(d[k], d[k + 1], d[k + 2]);
+            const w = 0.2 + (mx - mn) / 255; // colourful pixels count more
+            r += d[k] * w;
+            g += d[k + 1] * w;
+            b += d[k + 2] * w;
+            n += w;
+          }
+          r /= n;
+          g /= n;
+          b /= n;
+          // keep the photo's hue, but make it vivid and bright so it reads as light
+          const mx = Math.max(r, g, b),
+            mn = Math.min(r, g, b);
+          let hue = 0;
+          if (mx !== mn) {
+            const dd = mx - mn;
+            hue = mx === r ? ((g - b) / dd) % 6 : mx === g ? (b - r) / dd + 2 : (r - g) / dd + 4;
+            hue *= 60;
+            if (hue < 0) hue += 360;
+          } else hue = 18;
+          const sat = 0.95,
+            lig = 0.56;
+          const cc = (1 - Math.abs(2 * lig - 1)) * sat;
+          const xx = cc * (1 - Math.abs(((hue / 60) % 2) - 1));
+          const mm = lig - cc / 2;
+          const [r1, g1, b1] = hue < 60 ? [cc, xx, 0] : hue < 120 ? [xx, cc, 0] : hue < 180 ? [0, cc, xx] : hue < 240 ? [0, xx, cc] : hue < 300 ? [xx, 0, cc] : [cc, 0, xx];
+          const rgb = [r1, g1, b1].map((v) => Math.round((v + mm) * 255));
+          if (!dead)
+            setGlow((old) => {
+              const nx = old.slice();
+              nx[i] = rgb.join(', ');
+              return nx;
+            });
+        } catch {
+          /* image not readable: keep the default glow */
+        }
+      };
+      img.src = u;
+    });
+    return () => {
+      dead = true;
+    };
+  }, [urls.join('|')]); // eslint-disable-line react-hooks/exhaustive-deps
+  return glow;
+}
+
+export function Corridor({ lang, onOpenBusinessId }: Props) {
   const sectionRef = useRef<HTMLElement>(null);
-  const stageRef = useRef<HTMLDivElement>(null);
-  const cardRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  const [hover, setHover] = useState<number | null>(null);
-  const [front, setFront] = useState(0);
-  const hoverRef = useRef<number | null>(null);
-  hoverRef.current = hover;
-  const N = cards.length;
-  const unique = useMemo(() => new Set(cards.map((c) => c.url)).size, [cards]);
+  const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const imgRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const [active, setActive] = useState(0);
+  const [dims, setDims] = useState({ vw: 1280, vh: 800 });
+  const slides = useMemo(() => BUSINESSES.filter((b) => b.coverImage), []);
+  const S = slides.length;
+  const glow = useGlow(useMemo(() => slides.map((b) => b.coverImage), [slides]));
+  const activeRef = useRef(0);
+  const L = useRef({ top: 0, ch: 0, pitch: 0, phone: false });
 
   useEffect(() => {
-    const stage = stageRef.current!;
+    const on = () => setDims({ vw: window.innerWidth, vh: window.innerHeight });
+    on();
+    window.addEventListener('resize', on);
+    return () => window.removeEventListener('resize', on);
+  }, []);
+
+  const phone = dims.vw < 900;
+  const geo = useMemo(() => {
+    const { vw, vh } = dims;
+    const cw = phone ? vw * 0.86 : vw * 0.375;
+    const ch = phone ? Math.min(vh * 0.46, cw * 1.08) : Math.min(vh * 0.6, cw * 1.1);
+    const left = phone ? vw * 0.07 : vw * 0.312;
+    const top = phone ? vh * 0.3 : vh * 0.275;
+    return { cw, ch, left, top, pitch: ch + (phone ? 24 : 48) };
+  }, [dims, phone]);
+  L.current = { top: geo.top, ch: geo.ch, pitch: geo.pitch, phone };
+
+  const goTo = (i: number) => {
+    const sec = sectionRef.current;
+    if (!sec) return;
+    const base = sec.getBoundingClientRect().top + window.scrollY;
+    window.scrollTo({ top: base + clamp(i, 0, S - 1) * PER * window.innerHeight, behavior: 'smooth' });
+  };
+
+  useEffect(() => {
     const section = sectionRef.current!;
     const reduce = prefersReducedMotion();
     let raf = 0;
     let last = performance.now();
-    let drift = 0;
     let cur = 0;
-    let enterT0: number | null = null;
-    let frontIdx = -1;
+    let dragging = false;
+    let dragY = 0;
+    let moved = 0;
+
+    const onDown = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') return; // touch scrolls the page, which drives the cards
+      dragging = true;
+      moved = 0;
+      dragY = e.clientY;
+    };
+    const onMove = (e: PointerEvent) => {
+      if (!dragging) return;
+      const dy = e.clientY - dragY;
+      dragY = e.clientY;
+      moved += Math.abs(dy);
+      // dragging one card height moves one business
+      window.scrollBy({ top: (-dy * (PER * window.innerHeight)) / L.current.pitch, behavior: 'instant' as ScrollBehavior });
+    };
+    const onUp = () => {
+      dragging = false;
+    };
+    const onClickCapture = (e: MouseEvent) => {
+      if (moved > 6) {
+        e.stopPropagation();
+        e.preventDefault();
+        moved = 0;
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      const r = section.getBoundingClientRect();
+      if (r.top > window.innerHeight * 0.4 || r.bottom < window.innerHeight * 0.6) return;
+      if ((e.target as HTMLElement)?.closest?.('input,textarea,select,[contenteditable]')) return;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        goTo(activeRef.current + (e.key === 'ArrowDown' ? 1 : -1));
+      }
+    };
+    section.addEventListener('pointerdown', onDown);
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+    section.addEventListener('click', onClickCapture, true);
+    window.addEventListener('keydown', onKey);
 
     const tick = (now: number) => {
       raf = requestAnimationFrame(tick);
@@ -87,123 +223,167 @@ export function Corridor({ lang, cards, onOpenBusinessId }: Props) {
       last = now;
       const sr = section.getBoundingClientRect();
       const vh = window.innerHeight;
-      if (sr.bottom < -50 || sr.top > vh + 50) return; // offscreen: do nothing
-
-      if (enterT0 === null && sr.top < vh * 0.6) enterT0 = now;
-      const ent = reduce ? 1 : enterT0 === null ? 0 : clamp((now - enterT0) / 1800, 0, 1);
-      const enterOffset = reduce ? 0 : 12 * (1 - easeOut(ent));
+      if (sr.bottom < -50 || sr.top > vh + 50) return;
 
       const p = clamp(-sr.top / Math.max(1, sr.height - vh), 0, 1);
-      if (!reduce && hoverRef.current === null) drift += dt * 0.00012;
-      const target = p * 14 + drift;
-      cur += (target - cur) * (reduce ? 1 : 1 - Math.pow(0.002, dt / 1000));
-      const c = cur - enterOffset;
+      const pos = p * (S - 1);
+      // each card dwells on its own, then glides to the next during the middle of the scroll
+      const fl = Math.min(S - 1, Math.floor(pos));
+      const fr = pos - fl;
+      const st = clamp((fr - 0.28) / 0.44, 0, 1);
+      const eased = fl + st * st * (3 - 2 * st);
+      cur += (eased - cur) * (reduce ? 1 : 1 - Math.pow(0.0004, dt / 1000));
 
-      const w = stage.clientWidth;
-      const h = stage.clientHeight;
-      const small = w < 720;
-      const ky = small ? (h / 867) * 0.95 : h / 867;
-      const kx = small ? (w / 1500) * 1.75 : ky;
-      const D = 1000 * ky;
-      const ox = w - 136 * kx + (small ? w * 0.1 : 0);
-      const oy = -116 * ky;
-      const ch = 630 * ky;
-      const cw = ch * (small ? 0.62 : 0.8);
-      stage.style.perspective = `${D}px`;
-      stage.style.perspectiveOrigin = `${ox}px ${oy}px`;
-
-      let best = 1e9,
-        bestI = 0;
-      for (let i = 0; i < N; i++) {
+      const { top, ch, pitch, phone: ph } = L.current;
+      for (let i = 0; i < S; i++) {
         const el = cardRefs.current[i];
         if (!el) continue;
-        let t = (((i - c) % N) + N) % N;
-        if (t > N - 3) t -= N;
-        const X = ox + (259 - 1364 + 72.2 * t) * kx;
-        const Y = oy + (249 + 116) * ky + (small ? h * 0.12 : 0);
-        const Z = (102 - 45.7 * t) * ky;
-        const leaving = t < -0.4 ? clamp((-t - 0.4) / 1.4, 0, 1) : 0;
-        const arriving = t > 17 ? clamp(1 - (t - 17) / 4, 0, 1) : 1;
-        const op = (1 - leaving) * arriving * clamp(ent * 1.6 - t * 0.02, 0, 1);
-        el.style.width = `${cw}px`;
-        el.style.height = `${ch}px`;
-        el.style.transform = `translate3d(${X}px, ${Y}px, ${Z}px) rotateY(${ROT}deg)`;
-        el.style.opacity = String(op);
-        el.style.pointerEvents = leaving > 0.3 || op < 0.2 ? 'none' : 'auto';
-        el.style.setProperty('--haze', String(clamp((t - 6) / 24, 0, 0.3)));
-        const d = Math.abs(t - 0.6);
-        if (d < best) {
-          best = d;
-          bestI = i;
+        const d = i - cur;
+        const ad = Math.min(1.4, Math.abs(d));
+        if (d < -1.6 || d > 2.4) {
+          if (el.style.visibility !== 'hidden') el.style.visibility = 'hidden';
+          continue;
         }
+        el.style.visibility = 'visible';
+        const y = top + d * pitch;
+        const sc = 1 - 0.05 * Math.min(1, ad);
+        el.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0) scale(${sc.toFixed(4)})`;
+        el.style.opacity = String(clamp(1 - 0.5 * Math.min(1, ad) - (d < -1 ? (-1 - d) * 1.4 : 0) - (ph && d < 0 ? 0.3 * Math.min(1, -d) : 0), 0, 1).toFixed(3));
+        el.style.zIndex = String(10 + i);
+        el.style.height = `${ch}px`;
+        const im = imgRefs.current[i];
+        if (im) im.style.transform = `translateY(${(-d * 7).toFixed(2)}%) scale(1.14)`;
       }
-      if (bestI !== frontIdx) {
-        frontIdx = bestI;
-        setFront(bestI);
+      const a = clamp(Math.round(cur), 0, S - 1);
+      if (a !== activeRef.current) {
+        activeRef.current = a;
+        setActive(a);
       }
     };
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [N]);
+    return () => {
+      cancelAnimationFrame(raf);
+      section.removeEventListener('pointerdown', onDown);
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+      section.removeEventListener('click', onClickCapture, true);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [S]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const shown = cards[hover ?? front];
-  const name = shown ? (lang === 'am' && shown.businessAm ? shown.businessAm : shown.business) : '';
+  const b = slides[active];
+  if (!b) return null;
+  const name = lang === 'am' && b.nameAm ? b.nameAm : b.name;
+  const desc = lang === 'am' && b.descriptionAm ? b.descriptionAm : b.description;
+  const place = lang === 'am' && b.areaAm ? b.areaAm : b.area;
+  const nameSize = phone ? (name.length > 26 ? 'text-[30px]' : 'text-[40px]') : name.length > 30 ? 'text-[clamp(22px,2.3vw,40px)]' : name.length > 18 ? 'text-[clamp(26px,3vw,50px)]' : 'text-[clamp(32px,4.2vw,72px)]';
 
   return (
-    <section ref={sectionRef} className="relative h-[300vh] lg:h-[340vh] bg-[var(--bg)]" aria-label={COPY[lang].label}>
-      <div className="sticky top-0 h-[100svh] overflow-hidden">
-        <div className="absolute top-[68px] inset-x-5 sm:inset-x-8 z-[20] flex justify-between fx-hud pointer-events-none">
-          <span className="flex items-center gap-2">
-            <span className="fx-dot" /> {COPY[lang].label}
-          </span>
-          <span className="tabular-nums">
-            {String(((hover ?? front) % unique) + 1).padStart(2, '0')} / {String(unique).padStart(2, '0')}
-          </span>
+    <section ref={sectionRef} className="relative bg-[var(--bg)]" style={{ height: `${100 + (S - 1) * PER * 100}svh` }} aria-label={COPY[lang].label}>
+      <div className="sticky top-0 h-[100svh] overflow-hidden select-none fx-show">
+        {/* the cards */}
+        <div className="absolute inset-0" style={{ left: geo.left, width: geo.cw, right: 'auto' }}>
+          {slides.map((s, i) => (
+            <div
+              key={s.id}
+              ref={(el) => {
+                cardRefs.current[i] = el;
+              }}
+              className="fx-slide absolute left-0 top-0 w-full"
+              style={{ visibility: 'hidden', ['--glow' as string]: glow[i] }}
+            >
+              <div className="fx-slide-glow" aria-hidden="true" />
+              <button
+                type="button"
+                onClick={() => (i === active ? onOpenBusinessId(s.id) : goTo(i))}
+                aria-label={i === active ? `${s.name}: ${COPY[lang].open}` : s.name}
+                className="fx-slide-card absolute inset-0 overflow-hidden cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--accent)]"
+              >
+                <div
+                  ref={(el) => {
+                    imgRefs.current[i] = el;
+                  }}
+                  className="absolute inset-0 bg-cover bg-center will-change-transform"
+                  style={{ backgroundImage: `url(${s.coverImage})` }}
+                />
+                <span className="fx-slide-lip absolute inset-x-0 bottom-0 h-[42%] pointer-events-none" aria-hidden="true" />
+                {phone && i === active && (
+                  <span className="absolute inset-x-0 bottom-0 p-4 pt-16 text-left bg-gradient-to-t from-black/85 to-transparent">
+                    <span className="block text-[14px] leading-snug text-white/90 line-clamp-2">{desc}</span>
+                    <span className="mt-2 inline-flex items-center gap-1.5 text-[12px] tracking-wide text-white">
+                      {COPY[lang].open} <span className="text-[var(--accent)]">↗</span>
+                    </span>
+                  </span>
+                )}
+              </button>
+            </div>
+          ))}
         </div>
 
-        <div ref={stageRef} data-hover={hover !== null ? '' : undefined} className="fx-stack absolute inset-0">
-          <div className="absolute inset-0 pointer-events-none" style={{ transformStyle: 'preserve-3d' }}>
-            {cards.map((p, i) => (
-              <button
-                key={`${p.url}-${i}`}
-                ref={(el) => {
-                  cardRefs.current[i] = el;
-                }}
-                type="button"
-                data-h={hover === i ? '' : undefined}
-                onClick={() => onOpenBusinessId(p.businessId)}
-                onMouseEnter={() => setHover(i)}
-                onMouseLeave={() => setHover(null)}
-                onFocus={() => setHover(i)}
-                onBlur={() => setHover(null)}
-                aria-label={`${p.business}: ${p.title}`}
-                className="fx-card absolute left-0 top-0 overflow-hidden bg-[var(--bg2)] cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--accent)]"
-                style={{ transformOrigin: '0 0', backfaceVisibility: 'hidden', willChange: 'transform, opacity' }}
-              >
-                <img src={p.url} alt="" draggable={false} loading="lazy" className="w-full h-full object-cover select-none" />
-                <span className="absolute inset-0 bg-[var(--bg)]" style={{ opacity: 'var(--haze, 0)' }} aria-hidden="true" />
-                <span className="fx-dim absolute inset-0 bg-black" aria-hidden="true" />
+        {/* top edge: cards slide away under the nav */}
+        <div className={`pointer-events-none absolute inset-x-0 top-0 z-[30] ${phone ? 'h-[27%]' : 'h-[15%]'} bg-gradient-to-b from-[var(--bg)] via-[var(--bg)]/70 to-transparent`} />
+
+        {/* left: title, counter, place */}
+        <div className="absolute z-[40] pointer-events-none" style={{ left: phone ? '7%' : '5%', top: phone ? '13%' : geo.top, width: phone ? '86%' : '28%' }}>
+          <h2 key={`${b.id}-${lang}`} className={`fx-heavy fx-blurin ${nameSize} line-clamp-3`}>
+            {name}
+          </h2>
+          <div key={`c-${b.id}`} className="fx-blurin mt-4 fx-hud tabular-nums">
+            {String(active + 1).padStart(2, '0')} / {String(S).padStart(2, '0')}
+          </div>
+        </div>
+        {!phone && (
+          <div className="absolute z-[40] left-[5%] bottom-[16%] fx-hud uppercase tracking-[.08em] pointer-events-none">
+            <span key={`p-${b.id}`} className="fx-blurin block">
+              {CATEGORY_LABELS[lang][b.category]} · {place}
+            </span>
+          </div>
+        )}
+
+        {/* right: hint, ticks, description */}
+        {!phone && (
+          <div className="absolute z-[40]" style={{ left: '71.5%', top: geo.top, width: '22%' }}>
+            <div className="fx-hud flex items-center gap-1.5">
+              {COPY[lang].hint} <span className="text-[var(--ink)]">↑ ↓</span>
+            </div>
+            <div className="mt-6 flex flex-col gap-[14px]" role="tablist" aria-label={COPY[lang].label}>
+              {slides.map((s, i) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={i === active}
+                  aria-label={s.name}
+                  onClick={() => goTo(i)}
+                  className="group h-3 flex items-center cursor-pointer"
+                >
+                  <span className={`block h-px transition-all duration-500 ${i === active ? 'w-14 bg-white' : 'w-6 bg-white/30 group-hover:bg-white/70'}`} />
+                </button>
+              ))}
+            </div>
+            <p key={`d-${b.id}-${lang}`} className="fx-blurin mt-14 text-[15px] leading-relaxed text-white/85 max-w-[28ch]">
+              {desc}
+            </p>
+            <button
+              type="button"
+              onClick={() => onOpenBusinessId(b.id)}
+              className="mt-5 inline-flex items-center gap-2 text-[12px] uppercase tracking-[.08em] text-white/90 hover:text-white cursor-pointer"
+            >
+              {COPY[lang].open} <span className="text-[var(--accent)]">↗</span>
+            </button>
+            {b.isDemo && <div className="mt-6 fx-hud">{COPY[lang].area}</div>}
+          </div>
+        )}
+        {phone && (
+          <div className="absolute z-[40] right-[2.5%] flex flex-col gap-[10px]" style={{ top: geo.top }}>
+            {slides.map((s, i) => (
+              <button key={s.id} type="button" aria-label={s.name} onClick={() => goTo(i)} className="h-3 w-4 flex items-center justify-end cursor-pointer">
+                <span className={`block h-px transition-all duration-500 ${i === active ? 'w-4 bg-white' : 'w-2 bg-white/35'}`} />
               </button>
             ))}
           </div>
-        </div>
-
-        {/* caption: follows the front photo, or the hovered one */}
-        {shown && (
-          <div className="absolute left-5 sm:left-8 bottom-24 z-[20] max-w-[min(86vw,720px)]">
-            <div className="absolute -inset-x-8 -inset-y-10 -z-10 bg-[radial-gradient(closest-side,rgba(17,15,13,.85),transparent)] pointer-events-none" />
-            <div className="fx-hud">{CATEGORY_LABELS[lang][shown.category]}</div>
-            <Scramble key={name} text={name} run className="fx-display block text-[clamp(34px,4.6vw,64px)] mt-1 line-clamp-2" />
-            <button
-              type="button"
-              onClick={() => onOpenBusinessId(shown.businessId)}
-              className="mt-3 inline-flex items-center gap-2 text-[14px] font-medium text-[var(--ink)] border border-[var(--line)] hover:border-[var(--accent)] hover:text-[var(--accent)] rounded-full px-4 py-2 transition-colors cursor-pointer bg-[var(--bg)]/60 backdrop-blur"
-            >
-              {COPY[lang].open}
-            </button>
-          </div>
         )}
-        <div className="hidden sm:block absolute right-8 bottom-24 z-[20] fx-hud">{COPY[lang].hint}</div>
       </div>
     </section>
   );

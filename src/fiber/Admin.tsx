@@ -13,7 +13,7 @@ import {
   type MenuItem,
 } from '../data/businesses';
 import { ADMIN_WHATSAPP_NUMBER, SITE_NAME } from '../config';
-import { businessUrl, downloadQrPng, getSiteUrl, SITE_URL_KEY } from './Poster';
+import { businessUrl, downloadQrPng, downloadSiteQrPng, getSiteUrl, SITE_URL_KEY } from './Poster';
 
 /*
   Admin page. Open your site with #admin at the end of the address.
@@ -199,8 +199,8 @@ function BusinessEditor({ b, onChange, onClose, onDelete }: { b: BusinessListing
               <Text label="Page address name" value={b.id} onChange={(v) => set('id', slug(v))} hint="Used in the link and QR code. Changing it breaks posters already printed." />
               <Field label="Page colour">
                 <div className="flex gap-2 items-center">
-                  <input type="color" value={b.accent || '#E8472B'} onChange={(e) => set('accent', e.target.value)} className="w-12 h-10 bg-transparent cursor-pointer" />
-                  {['#E8472B', '#F2B84B', '#2E9D6A', '#3B82F6', '#B04BD9'].map((c) => (
+                  <input type="color" value={b.accent || '#8C4A2B'} onChange={(e) => set('accent', e.target.value)} className="w-12 h-10 bg-transparent cursor-pointer" />
+                  {['#8C4A2B', '#B8832A', '#2E9D6A', '#3B82F6', '#B04BD9'].map((c) => (
                     <button key={c} type="button" aria-label={c} onClick={() => set('accent', c)} className="w-7 h-7 rounded-full cursor-pointer" style={{ background: c }} />
                   ))}
                 </div>
@@ -534,6 +534,9 @@ export function AdminPage() {
                 Save
               </button>
             </div>
+            <button type="button" onClick={() => downloadSiteQrPng()} className="mt-3 rounded-full border border-[var(--ink)]/30 px-5 py-2 text-[14px] font-medium cursor-pointer hover:border-[var(--ink)] transition">
+              Download a QR for the whole website (PNG)
+            </button>
           </div>
 
           <div>

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   BadgeCheck,
@@ -21,6 +21,7 @@ import {
   Plus,
   Scissors,
   Share2,
+  QrCode,
   ShoppingBag,
   Store,
   Truck,
@@ -30,6 +31,7 @@ import {
   ZoomOut,
 } from 'lucide-react';
 import { ADMIN_WHATSAPP_NUMBER, SITE_NAME } from '../config';
+const QrModal = lazy(() => import('../fiber/QrCard').then((m) => ({ default: m.QrModal })));
 import { Corners, GlitchDefs, Scramble, useInView } from '../fiber/fx';
 import {
   BUSINESSES as ALL_BUSINESSES,
@@ -610,6 +612,7 @@ export function BusinessMiniSite({
     return url.toString();
   }, [business.id]);
 
+  const [qrOpen, setQrOpen] = useState(false);
   const handleShareLink = async () => {
     const urlToCopy = shareUrl || window.location.href;
     try {
@@ -772,7 +775,7 @@ export function BusinessMiniSite({
     document.body.removeChild(link);
   };
 
-  const accent = business.accent || '#E8472B';
+  const accent = business.accent || '#8C4A2B';
   const heroImg = useRef<HTMLDivElement>(null);
   const [scrolled, setScrolled] = useState(false);
   const menuRef = useRef<HTMLElement>(null);
@@ -868,6 +871,14 @@ export function BusinessMiniSite({
           </div>
           <button
             type="button"
+            onClick={() => setQrOpen(true)}
+            aria-label={lang === 'am' ? 'QR ኮድ' : 'QR code'}
+            className="w-10 h-10 rounded-full border border-white/20 bg-black/30 backdrop-blur flex items-center justify-center cursor-pointer hover:border-[var(--accent)] transition-colors"
+          >
+            <QrCode className="w-4 h-4" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
             onClick={handleShareLink}
             aria-label={t.shareLink}
             className="w-10 h-10 rounded-full border border-white/20 bg-black/30 backdrop-blur flex items-center justify-center cursor-pointer hover:border-[var(--accent)] transition-colors"
@@ -876,6 +887,12 @@ export function BusinessMiniSite({
           </button>
         </div>
       </header>
+
+      {qrOpen && (
+        <Suspense fallback={null}>
+          <QrModal title={business.name} id={business.id} lang={lang} onClose={() => setQrOpen(false)} />
+        </Suspense>
+      )}
 
       {copiedToast && (
         <div role="status" aria-live="polite" className="fixed top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-[var(--ink)] text-[var(--bg)] text-[13px] font-medium pointer-events-none fx-in">

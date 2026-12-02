@@ -141,7 +141,7 @@ function Tunnel() {
           [0, 50],
           [100, 50],
         ].map(([x, y], i) => (
-          <line key={i} x1="50" y1="50" x2={x} y2={y} stroke="rgba(242,236,227,.07)" strokeWidth="0.15" vectorEffect="non-scaling-stroke" />
+          <line key={i} x1="50" y1="50" x2={x} y2={y} stroke="rgba(42,27,18,.08)" strokeWidth="0.15" vectorEffect="non-scaling-stroke" />
         ))}
       </svg>
       {[0, 1, 2, 3, 4, 5].map((k) => (
@@ -198,7 +198,7 @@ function FileRow({ b, i, lang, onOpen }: { b: BusinessListing; i: number; lang: 
           <button
             type="button"
             onClick={() => onOpen(b)}
-            className="mt-6 inline-flex items-center gap-2 rounded-full bg-[var(--ink)] text-[var(--bg)] px-5 py-2.5 text-[14px] font-medium hover:bg-[var(--accent)] hover:text-[var(--ink)] transition-colors cursor-pointer"
+            className="mt-6 inline-flex items-center gap-2 rounded-full bg-[var(--ink)] text-[var(--bg)] px-5 py-2.5 text-[14px] font-medium hover:bg-[var(--accent)] hover:text-[var(--bg)] transition-colors cursor-pointer"
           >
             {lang === 'am' ? 'ገጹን ክፈት' : 'Open profile'}
           </button>
@@ -416,7 +416,7 @@ export function Owners({ lang, onList, onSample }: { lang: Language; onList: () 
             href={wa(lang === 'am' ? 'ሰላም! ስለ ሚኒ-ዌብሳይት እና ተመራጭ ፓኬጆች መረጃ እፈልጋለሁ።' : 'Hi! I would like to know more about getting a Mini-site for my business.')}
             target="_blank"
             rel="noopener noreferrer"
-            className="rounded-full bg-[var(--accent)] text-[var(--ink)] px-6 py-3 text-[15px] font-medium hover:brightness-110 transition"
+            className="rounded-full bg-[var(--accent)] text-[var(--bg)] px-6 py-3 text-[15px] font-medium hover:brightness-110 transition"
           >
             {lang === 'am' ? 'በዋትስአፕ ይጠይቁን' : 'Ask us on WhatsApp'}
           </a>
@@ -488,7 +488,7 @@ function SignalCanvas({ lines }: { lines: [string, string] }) {
       const o = off.getContext('2d')!;
       o.setTransform(dpr, 0, 0, dpr, 0, 0);
       o.clearRect(0, 0, w, h);
-      o.fillStyle = '#F2ECE3';
+      o.fillStyle = '#2A1B12';
       o.textBaseline = 'alphabetic';
       const fam = getComputedStyle(document.documentElement).getPropertyValue('--font-display') || 'sans-serif';
       o.font = `800 ${fs}px ${fam}`;
@@ -566,9 +566,9 @@ function SignalCanvas({ lines }: { lines: [string, string] }) {
       }
       tc.globalCompositeOperation = 'source-atop';
       const g = tc.createRadialGradient(px, py, 0, px, py, R);
-      g.addColorStop(0, '#E8472B');
-      g.addColorStop(0.65, '#E8472B');
-      g.addColorStop(1, 'rgba(242,236,227,0.9)');
+      g.addColorStop(0, '#8C4A2B');
+      g.addColorStop(0.65, '#8C4A2B');
+      g.addColorStop(1, 'rgba(184,131,42,0.9)');
       tc.fillStyle = g;
       tc.fillRect(0, 0, tmp.width, tmp.height);
       tc.globalCompositeOperation = 'source-over';

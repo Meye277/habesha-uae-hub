@@ -13,9 +13,12 @@ import { BusinessMiniSite } from './components/BusinessMiniSite';
 import { ListBusinessModal } from './components/ListBusinessModal';
 import { PostCommunityModal } from './components/PostCommunityModal';
 import { Footer, Loader, PillNav, TopBar, TransitionVeil, usePreload, useView } from './fiber/Shell';
-import { Corridor, useStackCards } from './fiber/StackHome';
-import { Hero } from './fiber/Hero';
-import { CategoryList, Files, JobsTeaser, Manifesto, Marquee, Owners, Signal } from './fiber/HomeSections';
+import { useStackCards } from './fiber/StackHome';
+import { Tunnel } from './fiber/Tunnel';
+import { BunaScene } from './fiber/Buna';
+import { CategoryList, JobsTeaser, Manifesto, Marquee } from './fiber/HomeSections';
+import { Plans } from './fiber/Plans';
+import { Silk } from './fiber/Silk';
 import { GlitchDefs } from './fiber/fx';
 // admin and posters are only for you, so phones don't download them
 const AdminPage = lazy(() => import('./fiber/Admin').then((m) => ({ default: m.AdminPage })));
@@ -307,7 +310,7 @@ export default function App() {
 
       {view === 'home' && (
         <main key="home">
-          <Hero
+          <BunaScene
             lang={lang}
             ready={loaded}
             count={BUSINESSES.length}
@@ -318,11 +321,16 @@ export default function App() {
               setSelectedCategory('All');
               go('works');
             }}
+            onFindCafes={() => {
+              setSelectedCategory('Restaurants & Cafes');
+              setSearchQuery('');
+              setSelectedCity('All UAE');
+              go('works');
+            }}
           />
-          <Corridor lang={lang} cards={cards} onOpenBusinessId={openBusinessById} />
+          <Tunnel lang={lang} onOpenBusinessId={openBusinessById} />
           <Manifesto lang={lang} />
           <Marquee lang={lang} />
-          <Files lang={lang} onOpen={handleOpenBusiness} />
           <CategoryList
             lang={lang}
             onPick={(c) => {
@@ -332,9 +340,9 @@ export default function App() {
               go('works');
             }}
           />
-          <Owners lang={lang} onList={openList} onSample={() => openBusinessById('abyssinia-star-restaurant')} />
+          <Plans lang={lang} onList={openList} onSample={() => openBusinessById('abyssinia-star-restaurant')} />
           <JobsTeaser lang={lang} onAll={() => go('jobs')} />
-          <Signal lang={lang} onList={openList} />
+          <Silk lang={lang} onList={openList} />
         </main>
       )}
 

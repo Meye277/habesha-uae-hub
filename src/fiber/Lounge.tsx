@@ -149,7 +149,7 @@ async function firebaseBackend(): Promise<Backend> {
 /* ------------------------------------------------------------------ */
 const T = {
   en: {
-    title: 'Lounge',
+    title: 'Chat',
     sub: 'Talk with Habesha people across the UAE. Ask for a good barber, find a room, share where the best tibs is.',
     preview: 'Preview mode: messages stay on this phone until the lounge is switched on.',
     join: 'Sign in with Google to talk',
@@ -165,12 +165,12 @@ const T = {
     empty: 'No messages here yet. Say selam.',
     rules: 'Be respectful. No swearing, no selling visas, no money transfers, no personal phone numbers of other people. Reported messages are hidden.',
     wait: 'Wait a moment before sending again.',
-    blocked: 'This message has a word that isn’t allowed in the Lounge. Please change it.',
+    blocked: 'This message has a word that isn’t allowed in the Chat. Please change it.',
     error: 'Could not send. Check your connection.',
     help: 'Report a problem',
   },
   am: {
-    title: 'ላውንጅ',
+    title: 'ቻት',
     sub: 'በዩኤኢ ካሉ ሀበሻዎች ጋር ይወያዩ። ጥሩ ፀጉር ቤት ይጠይቁ፣ ቤት ይፈልጉ፣ ምርጥ ጥብስ የት እንዳለ ያጋሩ።',
     preview: 'የሙከራ ሁኔታ፦ ላውንጁ እስኪከፈት ድረስ መልዕክቶች በዚህ ስልክ ላይ ብቻ ይቀራሉ።',
     join: 'ለመጻፍ በGoogle ይግቡ',
@@ -408,7 +408,7 @@ export function LoungePage({ lang }: { lang: Language }) {
               {t.out} ({me.name})
             </button>
           )}
-          <a href={`https://wa.me/${ADMIN_WHATSAPP_NUMBER}?text=${encodeURIComponent('Lounge report: ')}`} target="_blank" rel="noopener noreferrer" className="fx-link">
+          <a href={`https://wa.me/${ADMIN_WHATSAPP_NUMBER}?text=${encodeURIComponent('Chat report: ')}`} target="_blank" rel="noopener noreferrer" className="fx-link">
             {t.help}
           </a>
         </div>

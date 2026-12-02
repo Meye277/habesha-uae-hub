@@ -27,16 +27,24 @@ export function businessUrl(b: BusinessListing): string {
 export function usePosterQr(url: string) {
   const [svg, setSvg] = useState('');
   useEffect(() => {
-    QRCode.toString(url, { type: 'svg', margin: 0, errorCorrectionLevel: 'M', color: { dark: '#110F0D', light: '#00000000' } }).then(setSvg);
+    QRCode.toString(url, { type: 'svg', margin: 0, errorCorrectionLevel: 'Q', color: { dark: '#1A0F09', light: '#00000000' } }).then(setSvg);
   }, [url]);
   return svg;
 }
 
 export async function downloadQrPng(b: BusinessListing) {
-  const data = await QRCode.toDataURL(businessUrl(b), { width: 1200, margin: 2, errorCorrectionLevel: 'M' });
+  const data = await QRCode.toDataURL(businessUrl(b), { width: 1200, margin: 4, errorCorrectionLevel: 'Q', color: { dark: '#1A0F09', light: '#FFFFFF' } });
   const a = document.createElement('a');
   a.href = data;
   a.download = `${b.id}-qr.png`;
+  a.click();
+}
+
+export async function downloadSiteQrPng() {
+  const data = await QRCode.toDataURL(getSiteUrl(), { width: 1200, margin: 4, errorCorrectionLevel: 'Q', color: { dark: '#1A0F09', light: '#FFFFFF' } });
+  const a = document.createElement('a');
+  a.href = data;
+  a.download = 'habesha-uae-hub-site-qr.png';
   a.click();
 }
 
@@ -45,7 +53,7 @@ export async function downloadQrPng(b: BusinessListing) {
 /* ------------------------------------------------------------------ */
 export function PosterPage({ id }: { id: string }) {
   const b = BUSINESSES.find((x) => x.id === id);
-  const [light, setLight] = useState(false);
+  const [light, setLight] = useState(true);
   // shrink the A4 sheet to fit a phone screen (printing is always full size)
   const [fit, setFit] = useState(1);
   useEffect(() => {
@@ -63,10 +71,10 @@ export function PosterPage({ id }: { id: string }) {
 
   if (!b) return <p className="p-8 text-[var(--ink)]">No business with the id “{id}”.</p>;
 
-  const accent = b.accent || '#E8472B';
-  const bg = light ? '#F7F3EC' : '#110F0D';
-  const ink = light ? '#110F0D' : '#F2ECE3';
-  const mute = light ? '#6E655D' : '#9A9189';
+  const accent = b.accent || '#8C4A2B';
+  const bg = light ? '#F6EBD6' : '#1D120B';
+  const ink = light ? '#2A1B12' : '#F6EBD6';
+  const mute = light ? '#77634C' : '#B9A78C';
   const cat = CATEGORY_LABELS.en[b.category];
   const catAm = CATEGORY_LABELS.am[b.category];
   const action =
@@ -151,7 +159,7 @@ export function PosterPage({ id }: { id: string }) {
               {b.operatingHours}
             </p>
           </div>
-          <div className="relative p-[5mm] bg-white" style={{ outline: `3px solid ${accent}`, outlineOffset: '3mm' }}>
+          <div className="relative p-[6mm] bg-white" style={{ outline: `3px solid ${accent}`, outlineOffset: '3mm' }}>
             <div className="w-full aspect-square [&>svg]:w-full [&>svg]:h-full" dangerouslySetInnerHTML={{ __html: svg }} />
           </div>
         </div>

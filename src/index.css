@@ -8,16 +8,16 @@
   --color-habesha-crimson: #991B1B;
 }
 
-/* Site palette: coffee-black ground, injera-cream ink, berbere red, tej honey */
+/* Site palette: injera-cream ground, coffee-brown ink, clay accent, honey gold */
 :root {
-  --bg: #110F0D;
-  --bg2: #1A1714;
-  --ink: #F2ECE3;
-  --mute: #9A9189;
-  --faint: #5E5750;
-  --line: rgba(242, 236, 227, 0.12);
-  --accent: #E8472B;
-  --honey: #F2B84B;
+  --bg: #F6EBD6;
+  --bg2: #EADBBC;
+  --ink: #2A1B12;
+  --mute: #77634C;
+  --faint: #A8957A;
+  --line: rgba(42, 27, 18, 0.16);
+  --accent: #8C4A2B;
+  --honey: #B8832A;
 }
 
 @layer base {
@@ -69,8 +69,8 @@ html.lenis, html.lenis body { height: auto; }
   text-transform: uppercase;
 }
 :lang(am) .fx-display { line-height: 1; letter-spacing: -0.02em; }
-.fx-outline { color: transparent; -webkit-text-stroke: 1.5px rgba(242, 236, 227, .6); }
-.fx-outline-over { -webkit-text-stroke-color: rgba(242,236,227,.85); filter: drop-shadow(0 1px 6px rgba(0,0,0,.6)); }
+.fx-outline { color: transparent; -webkit-text-stroke: 1.5px rgba(42, 27, 18, .55); }
+.fx-outline-over { -webkit-text-stroke-color: rgba(246,235,214,.9); filter: drop-shadow(0 1px 6px rgba(0,0,0,.6)); }
 @media (max-width: 640px) { .fx-outline { -webkit-text-stroke-width: 1px; } }
 
 /* small HUD labels */
@@ -95,7 +95,7 @@ html.lenis, html.lenis body { height: auto; }
 
 /* tunnel behind featured files */
 @keyframes fx-tunnel { from { transform: scale(.12); opacity: 0; } 20% { opacity: 1; } to { transform: scale(1.7); opacity: 0; } }
-.fx-tunnel-ring { position: absolute; inset: 0; border: 1px solid rgba(242,236,227,.09); animation: fx-tunnel 9s linear infinite; }
+.fx-tunnel-ring { position: absolute; inset: 0; border: 1px solid rgba(42,27,18,.1); animation: fx-tunnel 9s linear infinite; }
 
 /* marquee */
 @keyframes fx-marquee { to { transform: translateX(-50%); } }
@@ -122,3 +122,41 @@ html.lenis, html.lenis body { height: auto; }
 @media (max-width: 640px) {
   input, select, textarea { font-size: 16px !important; }
 }
+
+/* showcase: one big card per business, glow spilling from the photo */
+.fx-show { background: #040404; }
+.fx-slide { will-change: transform, opacity; }
+.fx-slide-card { border-radius: 22px; background: #0d0c0b; border: 0; padding: 0;
+  box-shadow: 0 0 0 1px rgba(255,255,255,.1), 0 70px 120px -40px rgba(var(--glow), .75), 0 30px 60px -30px rgba(0,0,0,.9); }
+.fx-slide-lip { background:
+  radial-gradient(110% 80% at 50% 138%, rgba(var(--glow), 1) 0%, rgba(var(--glow), .55) 36%, transparent 72%); }
+/* the glow: a soft pool of the photo's own colour spilling below the card */
+.fx-slide-glow { position: absolute; left: -12%; right: -12%; top: 80%; height: 52%;
+  background: radial-gradient(55% 90% at 50% 0%, rgba(var(--glow), .95) 0%, rgba(var(--glow), .4) 48%, transparent 78%);
+  filter: blur(26px); pointer-events: none; }
+.fx-heavy { font-family: var(--font-sans); font-weight: 800; letter-spacing: -.035em; line-height: .92;
+  text-transform: uppercase; color: #fff; text-wrap: balance; }
+:lang(am) .fx-heavy { letter-spacing: -.01em; line-height: 1.05; text-transform: none; }
+@keyframes fx-blurin { from { opacity: 0; filter: blur(14px); transform: translateY(10px); } to { opacity: 1; filter: blur(0); transform: none; } }
+.fx-blurin { animation: fx-blurin .7s cubic-bezier(.2,.7,.2,1) both; }
+@media (prefers-reduced-motion: reduce) { .fx-blurin { animation: none; } }
+
+/* ---------- Tunnel (home showcase) ---------- */
+.fx-tn{background:#EFE0C3}
+.fx-tn-vig{background:radial-gradient(120% 90% at 40% 45%,transparent 50%,rgba(120,84,48,.28) 100%),linear-gradient(180deg,rgba(239,224,195,.8),transparent 14%)}
+.fx-tn-photo{will-change:transform,opacity;transform-origin:50% 50%;-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.fx-tn-frame{border-radius:3px;background:#0d0c0b;box-shadow:0 0 0 2px var(--accent),0 0 60px -6px rgba(140,74,43,.3),0 40px 90px -30px rgba(60,35,18,.55)}
+.fx-tn-scan{background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 1px,transparent 1px 3px);mix-blend-mode:multiply;pointer-events:none}
+.fx-tn-num{font-family:var(--font-display);font-weight:800;line-height:.8;color:transparent;-webkit-text-stroke:1.6px var(--accent);letter-spacing:-.01em;margin-bottom:-.06em}
+.fx-tn-title{font-family:var(--font-display);font-weight:800;line-height:.86;letter-spacing:-.005em;text-transform:uppercase;color:#2A1B12;text-shadow:0 0 14px rgba(239,224,195,.95),0 0 3px rgba(239,224,195,.9);text-wrap:balance;overflow-wrap:anywhere}
+.fx-tn-title:lang(am),.fx-tn:lang(am) .fx-tn-title{font-family:var(--font-sans);font-weight:800;letter-spacing:-.02em}
+
+/* ---------- Buna scene ---------- */
+@keyframes bn-steam{0%{transform:translateY(8px);opacity:0}30%{opacity:.55}100%{transform:translateY(-22px);opacity:0}}
+.bn-s1{animation:bn-steam 3.2s ease-out infinite}
+.bn-s2{animation:bn-steam 3.2s ease-out 1.1s infinite}
+.bn-s3{animation:bn-steam 3.2s ease-out 2.1s infinite}
+@media (prefers-reduced-motion:reduce){.bn-s1,.bn-s2,.bn-s3{animation:none;opacity:.35}}
+@keyframes fx-ping { 0% { transform: scale(1); opacity: .8; } 100% { transform: scale(1.9); opacity: 0; } }
+.fx-ping { animation: fx-ping 2.2s ease-out infinite; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .fx-ping { animation: none; opacity: 0; } }
